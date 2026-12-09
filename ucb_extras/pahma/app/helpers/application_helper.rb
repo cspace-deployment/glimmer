@@ -558,13 +558,19 @@ module ApplicationHelper
     end
   end
 
+  # Audio and video come from CollectionSpace through an authenticating proxy in the
+  # portal's own Apache vhost (/cspace-services/blobs), so the path is relative: each
+  # portal (production, QA) uses its own proxy and its own CollectionSpace.
+  def cspace_blob_proxy_path(csid)
+    "/cspace-services/blobs/#{csid}/content"
+  end
+
   # use authenticating proxy and blob csid to serve audio
-  # TODO: hostname will need to change if a museum besides pahma wants to use this feature
   def render_audio_csid options = {}
     # render audio player
     content_tag(:div) do
       options[:value].collect do |audio_csid|
-        source_url = "https://portal.hearstmuseum.berkeley.edu/cspace-services/blobs/#{audio_csid}/content"
+        source_url = cspace_blob_proxy_path(audio_csid)
         content_tag(:audio,
           content_tag(:source,
             content_tag(:p,
@@ -585,12 +591,11 @@ module ApplicationHelper
   end
 
   # use authenticating proxy and blob csid to serve video
-  # TODO: hostname will need to change if a museum besides pahma wants to use this feature
   def render_video_csid options = {}
     # render video player
     content_tag(:div) do
       options[:value].collect do |video_csid|
-        source_url = "https://portal.hearstmuseum.berkeley.edu/cspace-services/blobs/#{video_csid}/content"
+        source_url = cspace_blob_proxy_path(video_csid)
         content_tag(:video,
           content_tag(:source,
             content_tag(:p,

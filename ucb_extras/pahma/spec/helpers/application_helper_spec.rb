@@ -208,7 +208,7 @@ RSpec.describe ApplicationHelper, type: :helper do
 
     let(:audio_csid) { '123abc' }
     let(:options) { {value: [audio_csid]} }
-    let(:expected_audio_src) { "https://portal.hearstmuseum.berkeley.edu/cspace-services/blobs/#{audio_csid}/content" }
+    let(:expected_audio_src) { "/cspace-services/blobs/#{audio_csid}/content" }
 
     it 'renders an audio player using authenticating proxy and blob csid to serve audio' do
       expect(subject).to have_selector 'div > audio[controls="controls"] > source[id="audio_csid"]'
@@ -224,7 +224,7 @@ RSpec.describe ApplicationHelper, type: :helper do
 
     let(:video_csid) { '123abc' }
     let(:options) { {value: [video_csid]} }
-    let(:expected_video_src) { "https://portal.hearstmuseum.berkeley.edu/cspace-services/blobs/#{video_csid}/content" }
+    let(:expected_video_src) { "/cspace-services/blobs/#{video_csid}/content" }
 
     it 'renders a video player using authenticating proxy and blob csid to serve video' do
       expect(subject).to have_selector 'div > video[controls="controls"] > source[id="video_csid"]'
@@ -284,9 +284,9 @@ RSpec.describe ApplicationHelper, type: :helper do
       expect(helper.render_x3d_csid(options)).to have_selector "inline[url=\"https://images.example.org/pahma/imageserver/blobs/#{csid}/content\"]"
     end
 
-    it 'does not change audio and video' do
-      expect(helper.render_audio_csid(options)).to have_selector "source[src=\"https://portal.hearstmuseum.berkeley.edu/cspace-services/blobs/#{csid}/content\"]"
-      expect(helper.render_video_csid(options)).to have_selector "source[src=\"https://portal.hearstmuseum.berkeley.edu/cspace-services/blobs/#{csid}/content\"]"
+    it 'does not change audio and video, which use the portal\'s own proxy' do
+      expect(helper.render_audio_csid(options)).to have_selector "source[src=\"/cspace-services/blobs/#{csid}/content\"]"
+      expect(helper.render_video_csid(options)).to have_selector "source[src=\"/cspace-services/blobs/#{csid}/content\"]"
     end
   end
 end

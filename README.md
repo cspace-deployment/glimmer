@@ -50,6 +50,8 @@ Assets must be compiled after installing a tenant and after making changes to CS
 
 Images, derivatives, PDFs and 3-D files are linked as `<IMAGESERVER_URL>/blobs/<csid>/...`. The base URL comes from the `IMAGESERVER_URL` environment variable, read once at boot (`ucb_extras/common/config/initializers/imageserver.rb`). When it's unset or empty, each museum uses the legacy imageserver, `https://webapps.cspace.berkeley.edu/<museum>/imageserver`.
 
+PAHMA's audio and video don't use it. They are linked by a relative path, `/cspace-services/blobs/<csid>/content`, so each portal's own Apache vhost must proxy `/cspace-services/blobs` to its CollectionSpace.
+
 On a server, set it in the museum's Apache vhost and restart the app:
 
 ```apache
