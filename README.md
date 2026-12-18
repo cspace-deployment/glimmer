@@ -53,6 +53,8 @@ Assets must be compiled after installing a tenant and after making changes to CS
 
 Images, derivatives, PDFs and 3-D files are linked as `<IMAGESERVER_URL>/blobs/<csid>/...`. The base URL comes from the `IMAGESERVER_URL` environment variable, read once at boot (`ucb_extras/common/config/initializers/imageserver.rb`). When it's unset or empty, each museum uses the legacy imageserver, `https://webapps.cspace.berkeley.edu/<museum>/imageserver`.
 
+PAHMA's audio and video don't use it. They are linked by a relative path, `/cspace-services/blobs/<csid>/content`, so each portal's own Apache vhost must proxy `/cspace-services/blobs` to its CollectionSpace.
+
 On a server, set it in the museum's Apache vhost and restart the app:
 
 ```apache
@@ -61,10 +63,11 @@ SetEnv IMAGESERVER_URL "https://images.example.org/pahma/imageserver"
 
 ### Switching between image servers
 
-`ucb_utils/imageserver-switch.sh` switches a deployment between the legacy imageserver and another one. The vhost holds two `SetEnv IMAGESERVER_URL` lines, the legacy one and the other one, with exactly one of them commented out. Run it as a user with sudo (not `app_cspace`), from the deployed copy of this repo:
+`ucb_utils/imageserver-switch.sh` switches a deployment between the legacy imageserver and other ones. The vhost holds one `SetEnv IMAGESERVER_URL` line per server, with all but one of them commented out. The script only chooses among those lines; add a new server's line by hand. Run it as a user with sudo (not `app_cspace`), from the deployed copy of this repo:
 
-* `ucb_utils/imageserver-switch.sh status`: show both lines and the value the running app has
+* `ucb_utils/imageserver-switch.sh status`: show the lines and the value the running app has
 * `ucb_utils/imageserver-switch.sh -n legacy`: preview a switch (shows the diff, changes nothing)
-* `ucb_utils/imageserver-switch.sh legacy` or `... new`: back up the vhost, switch, run `apache2ctl configtest` (restoring the backup if it fails), then ask before reloading Apache and restarting the app. Answering no restores the backup.
+* `ucb_utils/imageserver-switch.sh legacy` or `... new`: back up the vhost, switch, run `apache2ctl configtest` (restoring the backup if it fails), then ask before reloading Apache and restarting the app. Answering no restores the backup. `new` works only when there's one line besides the legacy one.
+* `ucb_utils/imageserver-switch.sh use images.example.org`: the same, for the line with that hostname. Use it when the vhost has more than two lines.
 
 The defaults are `-c /etc/apache2/sites-available/portal-qa.conf` and `-m pahma` (the app at `~app_cspace/projects/search_pahma`). Pass them for other vhosts or museums. After a switch, load a page so the app restarts, then run `status`.
