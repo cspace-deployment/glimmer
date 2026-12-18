@@ -184,7 +184,9 @@ article .document-title {
   overflow: inherit;
 }
 
-article a {
+// _shared.scss makes every link inline-block. Keep links in the text of the
+// home page cards inline so they wrap with the sentence; leave buttons alone.
+section.showcase .isotope-item p a:not(.btn) {
   display: inline;
 }
 
