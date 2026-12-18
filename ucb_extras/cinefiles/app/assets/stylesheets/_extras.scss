@@ -183,6 +183,11 @@
 article .document-title {
   overflow: inherit;
 }
+
+article a {
+  display: inline;
+}
+
 body {
   font-family: Helvetica, Arial, sans-serif;
   width: fit-content;
