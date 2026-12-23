@@ -20,6 +20,7 @@ import "@fortawesome/fontawesome-free"
 import FocusManagement from 'focus'
 import ModalAccessibility from 'modal'
 import SlideshowModalAccessibility from 'slideshow-modal'
+import { loadX3dModels } from 'x3d-textures'
 
 Rails.start()
 
@@ -68,7 +69,10 @@ Blacklight.onLoad(function() {
 
   // x3dom is only available in PAHMA (for rendering 3D objects)
   if (window.x3dom) {
+    // Keep the server's copy of each <x3d> first (HMP-531), so it has no url yet; then fetch
+    // the models whose texture addresses must be rewritten (HMP-529), then start x3dom
     keepX3dSources()
+    loadX3dModels()
     x3dom.reload()
   }
 
