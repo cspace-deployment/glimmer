@@ -7,6 +7,7 @@ pin "application"
 pin "slideshow-modal", to: "slideshow_modal.js"
 pin "modal", to: "modal.js"
 pin "focus", to: "focus.js"
+pin "x3d-textures", to: "x3d_textures.js"
 pin_all_from File.expand_path('../vendor/assets/javascripts', __dir__)
 pin "@hotwired/turbo-rails", to: "turbo.min.js"
 pin "@hotwired/stimulus", to: "stimulus.min.js"

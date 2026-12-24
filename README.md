@@ -34,6 +34,10 @@ Unit tests are written in rspec. The unit tests for each museum tenant consist o
 * Install a museum tenant (see above)
 * `bundle exec rspec`
 
+A few JavaScript modules have tests for Node's own test runner (Node 22 or later), run from the `glimmer` directory without installing a tenant:
+
+* `node --test ucb_extras/common/spec/javascript/*.test.mjs`
+
 ### Compiling front-end assets
 
 Most assets are managed using importmaps, but some legacy Javascript/CSS requires the use of Sprockets.
@@ -60,6 +64,10 @@ On a server, set it in the museum's Apache vhost and restart the app:
 ```apache
 SetEnv IMAGESERVER_URL "https://images.example.org/pahma/imageserver"
 ```
+
+### PAHMA's 3D textures
+
+A 3D model's texture addresses are written inside its X3D file and point to the legacy imageserver, which the browser can't use from another server (no CORS header on its redirect). So when `IMAGESERVER_URL` is another server, PAHMA's portal doesn't give the viewer the model's address directly: `ucb_extras/common/app/javascript/x3d_textures.js` fetches the model, rewrites the legacy address of each texture that the image server serves, and gives the viewer the result. A texture the image server won't serve keeps its legacy address, and the model stays black, as before. If the model can't be fetched, the viewer gets its original address. With the legacy imageserver, the viewer loads the model itself, as before (HMP-529).
 
 ### Switching between image servers
 

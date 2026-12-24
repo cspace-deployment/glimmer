@@ -615,16 +615,34 @@ module ApplicationHelper
     end
   end
 
+  # Attributes of a 3D model's <inline>. A model's texture addresses, inside its X3D file,
+  # point to the legacy image server, which the browser can't use from another server
+  # (MON-120). When the portal uses another image server, the inline gets no url: the
+  # script x3d_textures.js fetches the model, rewrites the addresses of the textures the
+  # portal's image server serves, and gives the viewer the result, or the original address
+  # if that fails (HMP-529).
+  def x3d_inline_attributes(x3d_csid)
+    imageserver_url = Rails.configuration.x.imageserver_url
+    model_url = "#{imageserver_url}/blobs/#{x3d_csid}/content"
+    attributes = { id: 'x3d', type: 'model/x3d+xml' }
+    if imageserver_url == Imageserver::DEFAULT_URL
+      attributes.merge(url: model_url)
+    else
+      attributes.merge(data: {
+        x3d_url: model_url,
+        texture_from: Imageserver::DEFAULT_URL,
+        texture_to: imageserver_url
+      })
+    end
+  end
+
   def render_x3d_csid options = {}
     # render x3d object
     content_tag(:div) do
       options[:value].collect do |x3d_csid|
         content_tag(:x3d,
           content_tag(:scene,
-            content_tag(:inline, '',
-            url: "#{Rails.configuration.x.imageserver_url}/blobs/#{x3d_csid}/content",
-            id: 'x3d',
-            type: 'model/x3d+xml')),
+            content_tag(:inline, '', **x3d_inline_attributes(x3d_csid))),
           aria: {label: render_alt_text(x3d_csid, options)},
           role: 'img',
           class: 'x3d-object')

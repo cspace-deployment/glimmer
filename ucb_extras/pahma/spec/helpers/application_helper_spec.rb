@@ -249,6 +249,56 @@ RSpec.describe ApplicationHelper, type: :helper do
       expect(subject).to have_selector 'div > x3d[aria-label="Hearst Museum object no title available, no object museum number available, no description available. "] > scene > inline[id="x3d"]'
       expect(subject).to be_html_safe
     end
+
+    it 'lets the viewer load the model itself while the portal uses the legacy image server' do
+      expect(subject).not_to have_selector 'inline[data-x3d-url]'
+      expect(subject).not_to have_selector 'inline[data-texture-from]'
+      expect(subject).not_to have_selector 'inline[data-texture-to]'
+    end
+
+    context 'when IMAGESERVER_URL is another image server' do
+      around do |example|
+        default_url = Rails.configuration.x.imageserver_url
+        Rails.configuration.x.imageserver_url = 'https://images.example.org/pahma/imageserver'
+        example.run
+      ensure
+        Rails.configuration.x.imageserver_url = default_url
+      end
+
+      let(:options) { { document: document, value: [ x3d_csid, 'def456' ] } }
+
+      it 'leaves the url to the script that rewrites texture addresses (HMP-529)' do
+        expect(subject).to have_selector 'div > x3d.x3d-object > scene > inline[type="model/x3d+xml"]', count: 2
+        expect(subject).not_to have_selector 'inline[url]'
+      end
+
+      it 'gives the script each model\'s address and the addresses to replace' do
+        inlines = Capybara.string(subject).all('inline')
+        expect(inlines.map { |inline| inline['data-x3d-url'] }).to eq [
+          "https://images.example.org/pahma/imageserver/blobs/#{x3d_csid}/content",
+          'https://images.example.org/pahma/imageserver/blobs/def456/content'
+        ]
+        inlines.each do |inline|
+          expect(inline['data-texture-from']).to eq 'https://webapps.cspace.berkeley.edu/pahma/imageserver'
+          expect(inline['data-texture-to']).to eq 'https://images.example.org/pahma/imageserver'
+        end
+      end
+    end
+
+    context 'when IMAGESERVER_URL is the legacy image server' do
+      around do |example|
+        default_url = Rails.configuration.x.imageserver_url
+        Rails.configuration.x.imageserver_url = Imageserver.url_from('https://webapps.cspace.berkeley.edu/pahma/imageserver/')
+        example.run
+      ensure
+        Rails.configuration.x.imageserver_url = default_url
+      end
+
+      it 'renders the url as before' do
+        expect(subject).to have_selector "inline[url=\"#{expected_x3d_src}\"]"
+        expect(subject).not_to have_selector 'inline[data-x3d-url]'
+      end
+    end
   end
 
   describe '#render_ark' do
@@ -281,7 +331,7 @@ RSpec.describe ApplicationHelper, type: :helper do
     it 'uses it for images, the original JPEG and 3-D files' do
       expect(helper.render_csid(csid, 'Medium')).to eq "https://images.example.org/pahma/imageserver/blobs/#{csid}/derivatives/Medium/content"
       expect(helper.render_media(options)).to have_link(href: "https://images.example.org/pahma/imageserver/blobs/#{csid}/derivatives/OriginalJpeg/content")
-      expect(helper.render_x3d_csid(options)).to have_selector "inline[url=\"https://images.example.org/pahma/imageserver/blobs/#{csid}/content\"]"
+      expect(helper.render_x3d_csid(options)).to have_selector "inline[data-x3d-url=\"https://images.example.org/pahma/imageserver/blobs/#{csid}/content\"]"
     end
 
     it 'does not change audio and video, which use the portal\'s own proxy' do
