@@ -59,15 +59,6 @@ module Portal
       "objinscrtext_ss"=>"Inscription"
       }
 
-      config.mapping_fields = {
-        "objmusno_s" => "Museum number",
-        "objname_s"=>"Object name",
-        "objfcp_s"=>"Collection place",
-        "objculturetree_ss"=>"Culture hierarchy",
-        "objfcpgeoloc_p"=>"Lat/long"
-    }
-
-
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files

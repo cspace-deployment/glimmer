@@ -1,39 +1,39 @@
-console.log("BEFORE!")
+// In a function, because Turbo can run this again on the same page
+(() => {
+    const items = <%= json_escape(@mappable.to_json).html_safe %>
 
-let items = <%= @mappable.to_json.html_safe %>
-console.log(items);
+    // Text from the collection is shown as text, never as HTML
+    const line = (label, value) => {
+        const p = document.createElement('p')
+        p.textContent = `${ label }: ${ value || '' }`
+        return p
+    }
 
-const markersGroup = L.markerClusterGroup({
-    spiderfyOnMaxZoom: true, // Fans out overlapping markers at maximum zoom
-    showCoverageOnHover: true
-});
+    const map = L.map('map').setView([0, 0], 1)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map)
 
-let sum_latitudes = 0;
-let sum_longitudes = 0;
+    const markersGroup = L.markerClusterGroup({
+        spiderfyOnMaxZoom: true, // Fans out overlapping markers at maximum zoom
+        showCoverageOnHover: true
+    })
 
-items.forEach(item => { 
-    sum_latitudes += item["Latitude"];
-    sum_longitudes += item["Longitude"];
-    const marker = L.marker([ item["Latitude"], item["Longitude"] ]);
-    marker.bindPopup(
-        `
-        <p><strong>Museum number: ${ item["Museum number"] }</strong></p
-        <p>Object name: ${ item["Object name"] }</p>
-        <p>Collection place: ${ item["Collection place"] }</p>
-        <p>Culture hierarchy: ${ item["Culture hierarchy"] }</p>
-        `
-    );
-    markersGroup.addLayer(marker)
-});
+    items.forEach(item => {
+        const popup = document.createElement('div')
+        const number = document.createElement('strong')
+        number.append(line('Museum number', item['Museum number']))
+        popup.append(
+            number,
+            line('Object name', item['Object name']),
+            line('Collection place', item['Collection place']),
+            line('Culture hierarchy', item['Culture hierarchy'])
+        )
+        markersGroup.addLayer(L.marker([item['Latitude'], item['Longitude']]).bindPopup(popup))
+    })
+    map.addLayer(markersGroup)
 
-let avg_latitudes = sum_latitudes / items.length;
-let avg_longitudes = sum_longitudes / items.length;
-
-const map = L.map('map').setView([avg_latitudes, avg_longitudes], 2);
-
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap contributors'
-}).addTo(map);
-
-map.addLayer(markersGroup);
-console.log("AFTER!")
+    if (items.length) {
+        map.fitBounds(markersGroup.getBounds(), { maxZoom: 10 })
+    }
+})()
