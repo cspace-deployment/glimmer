@@ -5,27 +5,18 @@ module ApplicationHelper
   ### begin search output methods ###
 
    # TODO: DRY
-  def requery_solr(params,fields_to_export,summary_field=nil,map=nil)
+  def requery_solr(params,fields_to_export,summary_field=nil)
     requery_url, solr_params = format_requery_params(params)
     filepath = get_paginated_solr_results(requery_url,solr_params,fields_to_export)
   end
 
-  def requery_solr_summarize(params,fields_to_export,summary_field,map=nil)
+  def requery_solr_summarize(params,fields_to_export,summary_field)
     requery_url, solr_params = format_requery_params(params)
     summary_field, fields_to_export, summary_database_path = get_paginated_solr_results(requery_url,solr_params,fields_to_export,summary_field=summary_field)
     return summary_field, fields_to_export, summary_database_path
   end
 
-  def requery_solr_map(params,fields_to_export=nil,summary_field=nil,map=true)
-    # puts fields_to_export.class
-    requery_url, solr_params = format_requery_params(params)
-    map_tsv_path = get_paginated_solr_results(requery_url,solr_params,fields_to_export,summary_field,map)
-    return map_tsv_path
-  end
-
   def format_requery_params(blacklight_q_params)
-    puts "hello "*100
-    puts blacklight_q_params
     solr_params = {}
     if blacklight_q_params.key?("search_field")
       if blacklight_q_params["search_field"] == "advanced"
@@ -85,12 +76,11 @@ module ApplicationHelper
     solr_url = Rails.application.config.blacklight_solr['url'].to_s
     url_string = solr_url+"/select?defType=edismax&df=text&q.op=AND&q=#{endpoint_params}"
     url_string = url_string.gsub("'","%22").gsub(" ","%20")
-    puts url_string
     
     return url_string, solr_params
   end
 
-  def get_paginated_solr_results requery_url, solr_params, fields_to_export, summary_field=nil, map=nil
+  def get_paginated_solr_results requery_url, solr_params, fields_to_export, summary_field=nil
     # TODO this method is crazy sprawling, refactor & DRY
     require 'uri'
     require 'net/http'
@@ -103,29 +93,15 @@ module ApplicationHelper
     fields_to_export = JSON.parse(fields_to_export)
     headers = []
 
-    if map.nil?
-      first_row = fields_to_export.map { |value| "" }
-      query_params_readable = solr_params.map { |k,v| 
-        "#{Rails.application.config.csv_output_fields[k]} : #{v}"
-      }
-      query_params_readable = query_params_readable.join("\n")
-      first_row = first_row.unshift(query_params_readable)
-      headers = headers.unshift("Query parameters")
-      fields_to_export.each do |item|
-        headers << Rails.application.config.csv_output_fields[item]
-      end
-    else
-      # puts fields_to_export
-      # puts Rails.application.config.mapping_fields
-
-      fields_to_export.each do |k,v|
-        # puts v
-        unless k == "objfcpgeoloc_p"
-          headers << v
-        end
-      end
-      headers = headers + ["DecimalLatitude","DecimalLongitude"]
-      # puts headers
+    first_row = fields_to_export.map { |value| "" }
+    query_params_readable = solr_params.map { |k,v|
+      "#{Rails.application.config.csv_output_fields[k]} : #{v}"
+    }
+    query_params_readable = query_params_readable.join("\n")
+    first_row = first_row.unshift(query_params_readable)
+    headers = headers.unshift("Query parameters")
+    fields_to_export.each do |item|
+      headers << Rails.application.config.csv_output_fields[item]
     end
 
 
@@ -134,7 +110,6 @@ module ApplicationHelper
     # it could be too low though, esp for large result sets
     results_per_page = 10000
     requery_url_string = "#{requery_url}&rows=#{results_per_page}"
-    puts requery_url_string
     response = get_single_solr_page(requery_url_string,0)
     
     begin
@@ -156,61 +131,6 @@ module ApplicationHelper
     page_queue = Queue.new
     (0..last_page_start_row).step(results_per_page) do |start_row|
       page_queue << start_row
-    end
-
-    if map != nil
-      require 'time'
-      map_tsv_filepath = "public/mapper_#{Time.current.localtime.strftime("%Y-%m-%d_%H-%M-%S")}.tsv"
-      # puts headers.to_s
-      # puts fields_to_export.to_s
-
-      counter = 0
-      mappable = []
-
-      CSV.open(map_tsv_filepath, "a", **{ :col_sep => "\t" }) do |csv|
-        csv << headers
-
-        workers = last_page.times.map do
-          Thread.new do
-            until page_queue.empty?
-              start_row = page_queue.pop(true) rescue nil
-              if start_row
-                response = get_single_solr_page(requery_url_string,start_row)
-                JSON.parse(response.body)['response']['docs'].each do |row|
-                  row_to_enter = []
-                  temp = {}
-
-                  if counter < 2000
-                    identifier = Rails.application.config.mapping_fields["identifier"][0]
-                    temp[row[identifier]] = {}
-
-                    Rails.application.config.mapping_fields.each do |field,value|
-                      # temp[Rails.application.config.mapping_fields["identifier"].collect {|k| k }]
-                      unless field == "identifier" 
-                        if row[field].present?
-                          temp[row[identifier]][value] = row[field]
-                        end
-                      end
-
-
-
-                    end
-                    puts temp.class
-                    mappable << temp.to_h
-                  else
-                    break
-                  end
-
-                  counter += 1
-                end
-              end
-            end
-          end
-        end
-        workers.each(&:join)
-      end
-
-      return mappable #map_tsv_filepath
     end
 
     if summary_field != nil
@@ -296,31 +216,6 @@ module ApplicationHelper
     end
 
     return results_filepath
-  end
-
-  def make_map_data mappable
-    mappable_array = []
-    mappable.each do | item |
-      item.each do | objmusno_txt, metadata |
-        puts item
-        reformatted_item = {}
-        if metadata["Lat/long"].nil?
-          puts "NOT MAPPABLE"
-        else
-          reformatted_item["Latitude"] = metadata["Lat/long"].split(",").map(&:to_f)[0]
-          reformatted_item["Longitude"] = metadata["Lat/long"].split(",").map(&:to_f)[1]
-          reformatted_item["Museum number"] = objmusno_txt
-          reformatted_item["Object name"] = metadata["Object name"]
-          reformatted_item["Collection place"] = metadata["Collection place"]
-          reformatted_item["Culture hierarchy"] = metadata["Culture hierarchy"]&.join(" / ")
-
-          mappable_array << reformatted_item
-        end
-      end
-    end 
-    # limiting the number of items that can be mapped so it doesn't get overloaded?
-    puts mappable_array.length
-    return mappable_array#.slice(0,200)
   end
 
   def make_stats summary_field,fields_to_export,summary_database_path, download=false

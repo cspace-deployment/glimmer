@@ -37,22 +37,14 @@ class SearchOutputController < ApplicationController
 	end
 
 	def make_map
-		require 'json'
-		# puts params[:solr_params]
-		mappable = view_context.requery_solr_map(
-			JSON.parse(params[:solr_params]),
-			Rails.application.config.mapping_fields.to_json
-			)
-		@mappable = view_context.make_map_data(mappable)
-		# params.permit(:mappable)
-		# params[:mappable] = mappable
-		
+		search_params = parse_search_params
+		return head :bad_request if search_params.nil?
+
+		@mappable = MapSearch.new(search_params).items
+
 		respond_to do |format|
 		    format.html
-			# format.json
-		    format.js 
 		end
-		
 	end
 
 	def make_summary
@@ -89,6 +81,16 @@ class SearchOutputController < ApplicationController
 				download=true
 				)
 		)
+	end
+
+	private
+
+	# The results page's search, or nil if the link was cut short or altered
+	def parse_search_params
+		search_params = JSON.parse(params[:solr_params].to_s)
+		search_params if search_params.is_a?(Hash)
+	rescue JSON::ParserError
+		nil
 	end
 
 end
