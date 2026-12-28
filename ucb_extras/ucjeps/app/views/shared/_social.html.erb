@@ -1,23 +1,22 @@
 <%# = simple_format @document.to_yaml %>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:site" content="@ucbgarden"/>
 <% if @document %>
-  <meta property="og:title"       content="<%= @document['commonname_s'] %>" />
-  <meta property="og:description" content="<%= @document['canonicalNameComplete_s'] %>" />
+  <meta property="og:title"       content="<%= @document['determination_s'] %>" />
+  <meta property="og:description" content="University and Jepson Herbaria specimen, accession number <%= @document['accessionnumber_s'] %>" />
   <% unless @document['blob_ss'].nil? %>
     <meta property="og:image"     content="<%= Rails.configuration.x.imageserver_url %>/blobs/<%= @document['blob_ss'].join('')[0...23] %>/derivatives/Medium/content"/>
-    <meta property="twitter:image:alt" content="Image of <%= @document['commonname_s'] %> in the UC Botanical Garden collection."/>
+    <meta property="twitter:image:alt" content="Image of <%= @document['determination_s'] || 'a specimen' %> in the University and Jepson Herbaria collection."/>
   <% else %>
     <meta property="og:image"     content="/site_image.jpg" />
-    <meta property="twitter:image:alt" content="Entryway to the UC Botanical Garden."/>
+    <meta property="twitter:image:alt" content="University and Jepson Herbaria"/>
   <% end %>
-  <meta property="og:url"         content="https://collection.botanicalgarden.berkeley.edu/catalog/<%= @document['objcsid_s'] %>" />
+  <meta property="og:url"         content="<%= root_url %>catalog/<%= @document['id'] %>" />
   <meta property="og:type"        content="plant" />
 <% else %>
-  <meta property="og:url"         content="https://botanicalgarden.berkeley.edu/"/>
-  <meta property="og:title"       content="UC Botanical Garden collection" />
-  <meta property="og:creator" content="UC Botanical Garden" />
-  <meta property="og:description" content="The UC Botanical Garden is an invaluable resource for research, conservation, education" />
+  <meta property="og:url"         content="<%= root_url %>"/>
+  <meta property="og:title"       content="University and Jepson Herbaria collection" />
+  <meta property="og:creator" content="University and Jepson Herbaria" />
+  <meta property="og:description" content="The University and Jepson Herbaria promote botanical research, education, training, and conservation in California and worldwide" />
   <meta property="og:image"       content="/site_image.jpg" />
-    <meta property="twitter:image:alt" content="Entryway to the UC Botanical Garden."/>
+    <meta property="twitter:image:alt" content="University and Jepson Herbaria"/>
 <% end %>
