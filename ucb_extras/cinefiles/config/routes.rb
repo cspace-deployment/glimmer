@@ -20,6 +20,9 @@ Rails.application.routes.draw do
 
   devise_for :users
 
+  # a signed-in reader's PDF: records who opened it, then redirects to the image server (HMP-537)
+  get '/catalog/:id/pdf/:view' => 'catalog#pdf', as: :document_pdf, constraints: { view: /linked|inline/ }
+
   concern :exportable, Blacklight::Routes::Exportable.new
 
   resources :solr_documents, only: [:show], path: '/catalog', controller: 'catalog' do
