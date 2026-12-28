@@ -32,7 +32,8 @@
       <%= link_to "Summarize these search results", summary_fields_form_path(solr_params: params.compact_blank.except(:op,:sort,:commit,:controller,:action,:authenticity_token,:solr_params).to_json, no_vaules: nil), class: 'btn btn-primary' %>
     </div>
     <div class="col-sm-4">
-        <%= link_to "Map these search results", map_results_path(solr_params: params.compact_blank.except(:op,:sort,:commit,:controller,:action,:authenticity_token,:solr_params).to_json, no_vaules: nil), class: 'btn btn-primary' %>
+        <%# Turbo can't follow a redirect to another site %>
+        <%= link_to "Map these search results", map_results_path(solr_params: params.compact_blank.except(:op,:sort,:commit,:controller,:action,:authenticity_token,:solr_params).to_json, no_vaules: nil), class: 'btn btn-primary', data: (MapProvider.berkeley_mapper? ? { turbo: false } : {}) %>
       </div>
   </div>
   <%= render_document_index @response.documents %>

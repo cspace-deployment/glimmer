@@ -79,3 +79,24 @@ A 3D model's texture addresses are written inside its X3D file and point to the 
 * `ucb_utils/imageserver-switch.sh use images.example.org`: the same, for the line with that hostname. Use it when the vhost has more than two lines.
 
 The defaults are `-c /etc/apache2/sites-available/portal-qa.conf` and `-m pahma` (the app at `~app_cspace/projects/search_pahma`). Pass them for other vhosts or museums. After a switch, load a page so the app restarts, then run `status`.
+
+## PAHMA's results map
+
+"Map these search results" opens one of two maps, chosen by the `MAP_PROVIDER` environment variable, read once at boot (`ucb_extras/pahma/config/initializers/map_provider.rb`):
+
+* `leaflet` (the default, also used for an unknown value): the portal's own map.
+* `berkeleymapper`: [Berkeley Mapper](https://github.com/BNHM/berkeleymapper), a separate site. The visitor leaves the portal, and Berkeley Mapper's server downloads the records from it.
+
+`BERKELEY_MAPPER_URL` says which Berkeley Mapper to use. When it's unset, that's the public one, `https://berkeleymapper.berkeley.edu`.
+
+Both maps show the same public fields of the same records, at most 2,000 (`MapSearch`).
+
+On a server, set them in the museum's Apache vhost, reload Apache and restart the app. To switch back, change the value or comment out the line, then do the same:
+
+```apache
+SetEnv MAP_PROVIDER "berkeleymapper"
+```
+
+The portal writes no files for Berkeley Mapper. It makes both when asked: `/berkeley_mapper/records`, whose address holds the signed search and works for an hour, and `/berkeley_mapper/settings`, which holds no records. So Berkeley Mapper's server must be able to reach the portal, and reloading a map after an hour fails; open it again from the search. With `leaflet`, both addresses answer 404.
+
+To try it locally, run Berkeley Mapper on your own computer too, because the public one can't reach your portal. In its folder, `npm ci && npm run build && HOST=127.0.0.1 PORT=4173 node server/static-server.mjs`; then start the portal with `MAP_PROVIDER=berkeleymapper BERKELEY_MAPPER_URL=http://localhost:4173 bin/rails s`.

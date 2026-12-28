@@ -16,7 +16,7 @@ RSpec.describe MapSearch do
     subject(:request) { solr_params('q' => 'basket') }
 
     it 'asks for only the fields the map shows' do
-      expect(request[:fl]).to eq 'objmusno_s,objname_s,objfcp_s,objculturetree_ss,objfcpgeoloc_p'
+      expect(request[:fl]).to eq 'id,objmusno_s,objname_s,objfcp_s,objculturetree_ss,objfcpgeoloc_p'
     end
 
     it 'asks for at most 2,000 records, whatever page the visitor was on' do
@@ -51,10 +51,10 @@ RSpec.describe MapSearch do
 
   describe '#items' do
     it 'returns what the map shows for each record' do
-      stub_solr('objmusno_s' => '1-1', 'objname_s' => 'Basket', 'objfcp_s' => 'Napa', 'objculturetree_ss' => %w[A B],
+      stub_solr('id' => 'abc', 'objmusno_s' => '1-1', 'objname_s' => 'Basket', 'objfcp_s' => 'Napa', 'objculturetree_ss' => %w[A B],
                 'objfcpgeoloc_p' => '38.5,-122.25')
       expect(described_class.new({}).items).to eq [ {
-        'Latitude' => 38.5, 'Longitude' => -122.25, 'Museum number' => '1-1', 'Object name' => 'Basket',
+        'Latitude' => 38.5, 'Longitude' => -122.25, 'Record ID' => 'abc', 'Museum number' => '1-1', 'Object name' => 'Basket',
         'Collection place' => 'Napa', 'Culture hierarchy' => 'A / B'
       } ]
     end
@@ -68,6 +68,19 @@ RSpec.describe MapSearch do
       response = instance_double(Blacklight::Solr::Response, documents: [])
       expect_any_instance_of(Blacklight::Solr::Repository).to receive(:search).once.and_return(response)
       described_class.new({ 'q' => 'basket' }).items
+    end
+  end
+
+  describe '#any?' do
+    [ [ 3, true ], [ 0, false ] ].each do |total, answer|
+      it "is #{answer} when #{total} records have a location, without asking Solr for them" do
+        expect_any_instance_of(Blacklight::Solr::Repository).to receive(:search) do |_, params:|
+          expect(params).to include(rows: 0)
+          expect(params[:fq]).to include('objfcpgeoloc_p:[* TO *]')
+          instance_double(Blacklight::Solr::Response, total: total)
+        end
+        expect(described_class.new({ 'q' => 'basket' }).any?).to be answer
+      end
     end
   end
 end
