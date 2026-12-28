@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2024_11_22_235850) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_28_190000) do
   create_table "bookmarks", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "user_type"
@@ -21,6 +21,16 @@ ActiveRecord::Schema[8.0].define(version: 2024_11_22_235850) do
     t.datetime "updated_at", precision: nil, null: false
     t.index ["document_id"], name: "index_bookmarks_on_document_id"
     t.index ["user_id"], name: "index_bookmarks_on_user_id"
+  end
+
+  create_table "pdf_openings", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "document_id", null: false
+    t.string "view", null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_pdf_openings_on_created_at"
+    t.index ["document_id"], name: "index_pdf_openings_on_document_id"
+    t.index ["user_id"], name: "index_pdf_openings_on_user_id"
   end
 
   create_table "searches", force: :cascade do |t|

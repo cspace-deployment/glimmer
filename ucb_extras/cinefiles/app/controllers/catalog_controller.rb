@@ -392,6 +392,20 @@ class CatalogController < ApplicationController
 
   end
 
+  # Opens a document's PDF for a signed-in reader: records who opened it, then redirects to the image server with a
+  # link signed at that moment (HMP-537). Whether a document's PDF is restricted doesn't matter here: any signed-in
+  # reader may open it. A reader who isn't signed in goes to the document's page, which says how to get access.
+  def pdf
+    return redirect_to(solr_document_path(params[:id])) if current_user.nil?
+
+    pdf_csid = Array(search_service.fetch(params[:id])[:pdf_ss]).first
+    return head(:not_found) if pdf_csid.blank?
+
+    PdfOpening.record(user: current_user, document_id: params[:id], view: params[:view]) unless request.head?
+    response.headers['Cache-Control'] = 'no-store' # so that opening it again is recorded, with a new signature
+    redirect_to PdfLink.url(pdf_csid, view: params[:view], user: current_user), allow_other_host: true
+  end
+
   def decode_ark
     # decode ARK ID, e.g. hm21114461@2E1 -> 11-4461.1, hm210k3711a@2Df -> K-3711a-f
     museum_number = CGI.unescape(params[:ark].gsub('@', '%')).sub('hm2', '')

@@ -2,13 +2,14 @@
   <div id="pdf">
     <a
       class="w-100"
-      href="<%= Rails.configuration.x.imageserver_url %>/blobs/<%= csid %>/content/linked_pdf:<%= current_user.to_s %>"
+      href="<%= pdf_address csid, document_id, 'linked' %>"
       target="new"
+      data-turbo="false"
     >
       view full size in new window
     </a>
     <object
-      data="<%= Rails.configuration.x.imageserver_url %>/blobs/<%= csid %>/content/inline_pdf:<%= current_user.to_s %>"
+      data="<%= pdf_address csid, document_id, 'inline' %>"
       class="pdf-viewer"
     >
     </object>

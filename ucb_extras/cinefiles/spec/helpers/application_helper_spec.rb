@@ -152,23 +152,42 @@ RSpec.describe ApplicationHelper, type: :helper do
 
     let(:film_id) { 'pfafilm1' }
     let(:options) { {
-      document: SolrDocument.new({code_s: access_code}),
+      document: SolrDocument.new({id: '123', code_s: access_code}),
       value: [film_id]
     } }
 
-    shared_examples 'the PDF is not restricted' do
+    shared_examples 'the PDF is shown' do
       it 'renders a PDF and a link to open it' do
-        expect(subject).to have_selector '#pdf' do |s|
-          expect(s).to have_link 'view full size in new window', href: "https://webapps.cspace.berkeley.edu/cinefiles/imageserver/blobs/#{film_id}/content/linked_pdf:#{helper.current_user}"
-          expect(s).to have_selector "object[data=\"https://webapps.cspace.berkeley.edu/cinefiles/imageserver/blobs/#{film_id}/content/inline_pdf:#{helper.current_user}\"]"
-          expect(subject).to be_html_safe
-        end
+        expect(subject).to have_link 'view full size in new window', href: linked
+        expect(subject).to have_selector "a[data-turbo=\"false\"][href=\"#{linked}\"]"
+        expect(subject).to have_selector "object[data=\"#{inline}\"]", visible: :all
+        expect(subject).to be_html_safe
+      end
+    end
+
+    shared_examples 'the PDF opens through the portal' do
+      let(:linked) { '/catalog/123/pdf/linked' }
+      let(:inline) { '/catalog/123/pdf/inline' }
+
+      before { allow(helper).to receive(:current_user).and_return 'test@berkeley.edu' }
+
+      it_behaves_like 'the PDF is shown'
+
+      it "never has the reader's email address" do
+        expect(subject).not_to include 'test@berkeley.edu'
       end
     end
 
     context 'when access code is 4' do
       let(:access_code) { '4' }
-      it_behaves_like 'the PDF is not restricted'
+      let(:linked) { "https://webapps.cspace.berkeley.edu/cinefiles/imageserver/blobs/#{film_id}/content/linked_pdf:" }
+      let(:inline) { "https://webapps.cspace.berkeley.edu/cinefiles/imageserver/blobs/#{film_id}/content/inline_pdf:" }
+
+      it_behaves_like 'the PDF is shown'
+
+      context 'and the reader is signed in' do
+        it_behaves_like 'the PDF opens through the portal'
+      end
     end
 
     context 'when access code is not 4' do
@@ -184,11 +203,7 @@ RSpec.describe ApplicationHelper, type: :helper do
       end
 
       context 'but user is authenticated' do
-        before do
-          allow(helper).to receive(:current_user).and_return 'test@berkeley.edu'
-        end
-
-        it_behaves_like 'the PDF is not restricted'
+        it_behaves_like 'the PDF opens through the portal'
       end
     end
   end

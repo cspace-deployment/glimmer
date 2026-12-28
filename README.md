@@ -65,6 +65,38 @@ On a server, set it in the museum's Apache vhost and restart the app:
 SetEnv IMAGESERVER_URL "https://images.example.org/pahma/imageserver"
 ```
 
+### Cinefiles' PDFs
+
+A signed-in reader's PDF links go to the portal itself, `/catalog/<document ID>/pdf/linked` or `.../pdf/inline`. The portal records the opening, then redirects to the image server with a link signed for 15 minutes (HMP-537). A reader who isn't signed in still gets public PDFs straight from the image server, and nothing is recorded.
+
+**The record** is the `pdf_openings` table in the portal's database: the reader's account ID, the document, `inline` or `linked`, and the time. It never has the email address. The viewer on a document's page opens the PDF as soon as the page loads, so each visit to a page with a PDF adds an `inline` row. If a row can't be saved, the PDF still opens, and the log says `PDF opening not recorded`.
+
+`relink.sh` doesn't run migrations in a `prod` install, so create the table by hand, on QA first, **before** deploying this version. Otherwise PDFs open but nobody is recorded. Back up the database, copy `portal/db/migrate/20261228190000_create_pdf_openings.rb` into the server's permanent `db/migrate` folder, then, in the portal's directory:
+
+* `bin/rails db:migrate:up VERSION=20261228190000 RAILS_ENV=production`
+
+**Rows are kept for one year.** The sign-up page promises this, so schedule the cleanup when you deploy. As `app_cspace`, first run it by hand:
+
+* `cd ~/projects/search_cinefiles && bin/rails pdf_openings:delete_expired RAILS_ENV=production`
+
+It prints how many rows it deleted. Then add it to `app_cspace`'s crontab, every day at 01:15, after Monday's `dbcleanup-aws.sh` (choose a log file that `app_cspace` can write to):
+
+```
+15 1 * * * /bin/bash -l -c 'cd ~/projects/search_cinefiles && bin/rails pdf_openings:delete_expired RAILS_ENV=production' >> <log file> 2>&1
+```
+
+`dbcleanup-aws.sh` copies the whole database to S3 every week, these rows included. The sign-up page says backup copies are kept for up to six months more, so the backups must keep expiring within that time: in production, a rule on the bucket deletes them after 180 days. Snapshots of the server's disks hold the database too, and must not be kept longer than that either.
+
+**The signing key** goes in the portal's encrypted credentials, never in git, and must match the one in Serena:
+
+```yaml
+pdf_link_signing:
+  kid: <the key's ID>
+  key: <the key, at least 32 characters>
+```
+
+Without it, links aren't signed. The legacy imageserver doesn't check signatures, so this can be deployed before the key exists. Serena refuses restricted PDFs without one.
+
 ### PAHMA's 3D textures
 
 A 3D model's texture addresses are written inside its X3D file and point to the legacy imageserver, which the browser can't use from another server (no CORS header on its redirect). So when `IMAGESERVER_URL` is another server, PAHMA's portal doesn't give the viewer the model's address directly: `ucb_extras/common/app/javascript/x3d_textures.js` fetches the model, rewrites the legacy address of each texture that the image server serves, and gives the viewer the result. A texture the image server won't serve keeps its legacy address, and the model stays black, as before. If the model can't be fetched, the viewer gets its original address. With the legacy imageserver, the viewer loads the model itself, as before (HMP-529).

@@ -77,12 +77,21 @@ module ApplicationHelper
     else
       restricted = true
     end
-    render_pdf options[:value].first, restricted
+    render_pdf options[:value].first, restricted, options[:document].id
   end
 
-  def render_pdf pdf_csid, restricted
+  def render_pdf pdf_csid, restricted, document_id
     # render a pdf using html5 pdf viewer
-    render partial: '/shared/pdfs', locals: { csid: pdf_csid, restricted: restricted }
+    render partial: '/shared/pdfs', locals: { csid: pdf_csid, restricted: restricted, document_id: document_id }
+  end
+
+  def pdf_address pdf_csid, document_id, view
+    # a signed-in reader's PDF goes through the portal, which records who opened it and signs the link (HMP-537)
+    if current_user
+      document_pdf_path(document_id, view: view)
+    else
+      "#{Rails.configuration.x.imageserver_url}/blobs/#{pdf_csid}/content/#{view}_pdf:"
+    end
   end
 
   def render_alt_text(blob_csid, options)
