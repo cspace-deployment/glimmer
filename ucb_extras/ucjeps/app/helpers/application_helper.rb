@@ -32,7 +32,7 @@ module ApplicationHelper
     builder = Blacklight::SearchService.new(config: blacklight_config, user_params: params)
     response = builder.search_results
     # puts response.inspect
-    response[:response][:docs].collect { |x| x.slice(:objcsid_s,:canonicalNameComplete_s,:commonname_s,:locality_s, :blob_ss, :gardenlocation_s)}
+    response[:response][:docs].collect { |x| x.slice(:objcsid_s,:determination_s,:accessionnumber_s,:canonicalNameComplete_s,:commonname_s,:locality_s, :blob_ss, :gardenlocation_s)}
   end
 
   def generate_image_gallery
@@ -45,7 +45,7 @@ module ApplicationHelper
     docs = get_random_documents(query: query, limit: 4)
     docs.collect do |doc|
       content_tag(:div, class: 'show-preview-item') do
-        content_tag(:a, href: "/catalog/#{doc[:objcsid_s]}", label: "link to record for botanical garden item #{doc[:canonicalNameComplete_s]}") do
+        content_tag(:a, href: "/catalog/#{doc[:objcsid_s]}", label: "link to record for University and Jepson Herbaria specimen #{doc[:determination_s]}") do
         unless doc[:canonicalNameComplete_s].nil?
           canonical_name = doc[:canonicalNameComplete_s]
         else
@@ -264,10 +264,11 @@ module ApplicationHelper
   end
 
   def render_alt_text document
-    canonical_name = unless document[:canonicalNameComplete_s].nil? then " #{document[:canonicalNameComplete_s]}" else ' unnamed plant' end
-    common_name = unless document[:commonname_s].nil? then " , with the common name #{document[:commonname_s]}," else '' end
-    object_number = unless document[:accessionnumber_s].nil? then " , accession number #{document[:accessionnumber_s]}" else ' , no accession number available' end
-    "Image of UC Botanical Garden accession, #{canonical_name}#{common_name}#{object_number}.".html_safe
+    determination = document[:determination_s].presence || "unnamed specimen"
+    accession_number = document[:accessionnumber_s].presence
+    accession = accession_number ? "accession number #{accession_number}" : "no accession number available"
+    # Not html_safe: names come from Solr and can contain quotation marks
+    "Image of University and Jepson Herbaria specimen: #{determination}, #{accession}."
   end
 
 
