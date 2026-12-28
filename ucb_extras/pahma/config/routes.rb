@@ -36,6 +36,8 @@ Rails.application.routes.draw do
   get "/download_summary", to: "search_output#download_summary"
   
   get "/map_results", to: "search_output#make_map"
+  get "/berkeley_mapper/records", to: "search_output#berkeley_mapper_records", as: "berkeley_mapper_records"
+  get "/berkeley_mapper/settings", to: "search_output#berkeley_mapper_settings", as: "berkeley_mapper_settings"
 
 
 

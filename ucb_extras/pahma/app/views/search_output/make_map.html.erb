@@ -20,6 +20,7 @@
 		</div>
 	</div>
 </div>
+<% unless MapProvider.berkeley_mapper? %>
 <div class="row">
 	<div class="col m-3">
 		<div id="map" style="width: 800px; height: 500px"></div>
@@ -30,3 +31,4 @@
 
 			
 </div>
+<% end %>

@@ -9,6 +9,7 @@ class MapSearch
   MAX_RECORDS = 2000
   LOCATION_FIELD = "objfcpgeoloc_p"
   FIELDS = {
+    "id" => "Record ID",
     "objmusno_s" => "Museum number",
     "objname_s" => "Object name",
     "objfcp_s" => "Collection place",
@@ -26,6 +27,11 @@ class MapSearch
   def items
     documents = blacklight_config.repository.search(params: solr_params).documents
     documents.filter_map { |document| item(document) }
+  end
+
+  # @return [Boolean] whether any record has a location, without fetching them
+  def any?
+    blacklight_config.repository.search(params: solr_params.merge(rows: 0)).total.positive?
   end
 
   def solr_params
@@ -50,6 +56,7 @@ class MapSearch
     {
       "Latitude" => latitude,
       "Longitude" => longitude,
+      "Record ID" => document.id,
       "Museum number" => document["objmusno_s"],
       "Object name" => document["objname_s"],
       "Collection place" => document["objfcp_s"],
