@@ -71,7 +71,7 @@ A signed-in reader's PDF links go to the portal itself, `/catalog/<document ID>/
 
 **The record** is the `pdf_openings` table in the portal's database: the reader's account ID, the document, `inline` or `linked`, and the time. It never has the email address. The viewer on a document's page opens the PDF as soon as the page loads, so each visit to a page with a PDF adds an `inline` row. If a row can't be saved, the PDF still opens, and the log says `PDF opening not recorded`.
 
-`relink.sh` doesn't run migrations in a `prod` install, so create the table by hand, on QA first, **before** deploying this version. Otherwise PDFs open but nobody is recorded. Back up the database, copy `portal/db/migrate/20261228190000_create_pdf_openings.rb` into the server's permanent `db/migrate` folder, then, in the portal's directory:
+`relink.sh` doesn't run migrations in a `prod` install, so create the table by hand, on QA first, **before** deploying this version. Otherwise PDFs open but nobody is recorded. Back up the database (once the deploy is checked, delete the copy and any `-shm` and `-wal` files with its name: it holds reader accounts). In the portal's directory, run `mkdir -p db/migrate`, because the server's permanent `db` folder may not have one, and copy `portal/db/migrate/20261228190000_create_pdf_openings.rb` into it. Then:
 
 * `bin/rails db:migrate:up VERSION=20261228190000 RAILS_ENV=production`
 
