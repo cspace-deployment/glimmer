@@ -1,12 +1,19 @@
 <!-- This is from https://leafletjs.com/examples/quick-start/ -->
 <div id="map" style="width: 800px; height: 500px"></div>
     <script>
-      var map = L.map("map").setView([<%= latitude.to_f %>, <%= longitude.to_f %>], 10);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
-      var marker = L.marker([<%= latitude.to_f %>, <%= longitude.to_f %>]).addTo(map);
+      (function() {
+        var map = L.map("map").setView([<%= latitude.to_f %>, <%= longitude.to_f %>], 10);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution:
+            '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        }).addTo(map);
+        L.marker([<%= latitude.to_f %>, <%= longitude.to_f %>]).addTo(map);
+
+        // Turbo keeps a copy of the page for the Back and Forward buttons, and runs this
+        // script again when it shows the copy. Take the map out before the copy is made;
+        // otherwise a second map is drawn on top of the first.
+        document.addEventListener("turbo:before-cache", function() { map.remove(); }, { once: true });
+      })();
     </script>
  </div>
