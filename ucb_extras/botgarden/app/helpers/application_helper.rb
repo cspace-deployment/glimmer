@@ -1,7 +1,8 @@
 module ApplicationHelper
 
   def search_result_unique_label document, counter, total = nil
-    label = Array(document[:objname_s] || 'untitled object').first
+    # Escaped here, because the label is put into the page as HTML.
+    label = ERB::Util.html_escape(Array(document[:canonicalName_s]).first.presence || 'unnamed plant')
     if counter && counter.to_i > 0
       if total && total.to_i > 0
         label += ". #{number_with_delimiter counter} of #{number_with_delimiter total} #{'search result'.pluralize(total)}"
@@ -9,7 +10,7 @@ module ApplicationHelper
         label += ". Search result #{number_with_delimiter counter}"
       end
     end
-    label.html_safe
+    label
   end
 
   def bookmark_control_label document, counter, total

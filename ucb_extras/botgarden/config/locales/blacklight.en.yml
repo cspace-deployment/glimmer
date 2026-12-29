@@ -15,6 +15,9 @@ en:
         search_btn: 'Search'
     application_name: 'UC Botanical Garden'
     search:
+      bookmarks:
+        absent: 'Bookmark <span class="sr-only">%{label}</span>'
+        present: 'In Bookmarks<span class="sr-only">: %{label}</span>'
       form:
         search:
           label: 'search for'
@@ -22,3 +25,5 @@ en:
       start_over: 'Reset'
       facets:
           title: 'Filter your search'
+          selected:
+            remove: 'Remove constraint %{label}: %{value}'
