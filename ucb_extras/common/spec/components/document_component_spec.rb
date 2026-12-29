@@ -11,7 +11,7 @@ RSpec.describe DocumentComponent, type: :component do
   let(:view_context) { controller.view_context }
   let(:presented_document) do
     SolrDocument.new(
-      :id => 'x',
+      SolrDocument.unique_key.to_sym => 'x',
       (blacklight_config.index.thumbnail_field).to_sym => ['image_id'],
       **doc_fields
     )
@@ -196,8 +196,9 @@ RSpec.describe DocumentComponent, type: :component do
     let(:attr) { { title_component: :h1, show: true } }
     let(:expected_title) { presented_document[blacklight_config.index.title_field].first }
     let(:view_specific_fields) do
-      show_fields = blacklight_config[:show_fields].transform_values do |value|
-        ["test #{value.label}"]
+      show_fields = blacklight_config[:show_fields].to_h do |key, value|
+        # Solr's *_f fields, such as the latitude, hold one number.
+        [key, key.to_s.end_with?('_f') ? 37.87 : ["test #{value.label}"]]
       end
       # In Cinefiles, the title field is not included in the show fields so we must explicitly add it.
       title_field = {blacklight_config.show.title_field => ["test Title"]}
@@ -221,13 +222,13 @@ RSpec.describe DocumentComponent, type: :component do
         expect(rendered).to have_css 'dt', text: "#{field_config.label}:"
         if field_config.helper_method
           expected = Capybara::Node::Simple.new(
-            view_context.send(field_config.helper_method, {value: presented_document[key], document: presented_document})
+            view_context.send(field_config.helper_method, {value: Array(presented_document[key]), field: key.to_s, document: presented_document})
           )
           unless expected.blank? || expected.native.blank?
             expect(rendered).to have_css 'dd', text: expected.text
           end
         else
-          expect(rendered).to have_css 'dd', text: view_specific_fields[key].first
+          expect(rendered).to have_css 'dd', text: Array(view_specific_fields[key]).first
         end
       end
     end

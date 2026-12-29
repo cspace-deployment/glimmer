@@ -11,7 +11,7 @@ RSpec.describe ComponentHelper, type: :helper do
   end
 
   let(:document) do
-    SolrDocument.new(:id => '123abc', blacklight_config.index.title_field => ["test Title"])
+    SolrDocument.new(SolrDocument.unique_key => '123abc', blacklight_config.index.title_field => ["test Title"])
   end
   let(:response) { instance_double(Blacklight::Solr::Response, total: 10) }
   let(:blacklight_config) do

@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe DocumentHelper, type: :helper do
   describe "#bookmarked?" do
     let(:bookmark) { Bookmark.new document: bookmarked_document }
-    let(:bookmarked_document) { SolrDocument.new(id: 'a') }
+    let(:bookmarked_document) { SolrDocument.new(SolrDocument.unique_key => 'a') }
 
     before do
       allow(helper).to receive(:current_bookmarks).and_return([bookmark])
@@ -14,7 +14,7 @@ RSpec.describe DocumentHelper, type: :helper do
     end
 
     it "does not be bookmarked if the document is not listed in the bookmarks" do
-      expect(helper.bookmarked?(SolrDocument.new(id: 'b'))).to be false
+      expect(helper.bookmarked?(SolrDocument.new(SolrDocument.unique_key => 'b'))).to be false
     end
   end
 end
