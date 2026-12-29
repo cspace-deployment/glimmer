@@ -153,7 +153,7 @@ module Blacklight
 
       query = search_builder
               .with(search_state)
-              .where(blacklight_config.document_model.unique_key => "objcsid_s")
+              .where(blacklight_config.document_model.unique_key => ids)
               .merge(blacklight_config.fetch_many_document_params)
               .merge(extra_controller_params)
 
